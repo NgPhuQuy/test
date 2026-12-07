@@ -14,3 +14,5 @@ class TestUser:
     password: str
     token: str
     role: Role
+    user_id: str = ""
+    refresh_token: str = ""

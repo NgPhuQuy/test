@@ -5,8 +5,9 @@ x-service-env: &service-common-env
   SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
   JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Ho_Chi_Minh}
   CORRELATION_ID_HEADER: X-Correlation-Id
-  JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+  JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Set JWT_PUBLIC_KEY_BASE64 in .env}
   JWT_ISSUER: ${JWT_ISSUER:-eeasyshopping-auth}
+  SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:?Set SERVICE_AUTH_TOKEN in .env}
 
 x-service-healthcheck: &service-healthcheck
   test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
@@ -49,7 +50,7 @@ services:
       retries: 6
 
   minio:
-    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: eeasy-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -64,14 +65,14 @@ services:
     networks:
       - eeasy-app-net
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "silo", "healthcheck", "ready"]
       interval: 10s
       timeout: 5s
       start_period: 10s
       retries: 5
 
   minio-init:
-    image: minio/mc:RELEASE.2025-02-21T16-00-46Z
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: eeasy-minio-init
     restart: "no"
     depends_on:
@@ -107,14 +108,17 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/auth_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh"
       SPRING_DATASOURCE_USERNAME: auth_user
       SPRING_DATASOURCE_PASSWORD: ${DB_AUTH_PASSWORD}
-      JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
+      JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:?Set JWT_PRIVATE_KEY_BASE64 in .env}
       JWT_ACCESS_TOKEN_TTL_SECONDS: ${JWT_ACCESS_TOKEN_TTL_SECONDS:-900}
       JWT_REFRESH_TOKEN_TTL_SECONDS: ${JWT_REFRESH_TOKEN_TTL_SECONDS:-604800}
+      AUTH_EXPOSE_DEV_TOKENS: ${AUTH_EXPOSE_DEV_TOKENS:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       GOOGLE_TOKEN_URI: ${GOOGLE_TOKEN_URI:-https://oauth2.googleapis.com/token}
+      GOOGLE_TOKEN_INFO_URI: ${GOOGLE_TOKEN_INFO_URI:-https://oauth2.googleapis.com/tokeninfo}
       GOOGLE_JWK_SET_URI: ${GOOGLE_JWK_SET_URI:-https://www.googleapis.com/oauth2/v3/certs}
+      GOOGLE_MOCK_ENABLED: ${GOOGLE_MOCK_ENABLED:-false}
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       AUDIT_SERVICE_URL: http://audit-service:8080
     depends_on:
@@ -226,6 +230,7 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET_MEDIA: ${S3_BUCKET_MEDIA:-eeasyshopping-media}
       S3_REGION: auto
+      RESERVATION_TTL_MINUTES: ${RESERVATION_TTL_MINUTES:-15}
     depends_on:
       mysql:
         condition: service_healthy
@@ -348,6 +353,31 @@ services:
       timeout: 5s
       start_period: 30s
       retries: 5
+
+  # =========================================================================
+  # Tier 6: React Frontend (Nginx SPA)
+  # =========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    container_name: eeasy-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - eeasy-app-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
 networks:
   eeasy-app-net:

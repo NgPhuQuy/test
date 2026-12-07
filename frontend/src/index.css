@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F7FAF8;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #ECFDF5;
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-ink: #064E3B;
+  --color-accent: #EA580C;
+  --color-accent-hover: #C2410C;
+  --color-ink: #0F172A;
+  --color-muted: #475569;
+  --color-border: #D1FAE5;
+  --color-border-neutral: #E2E8F0;
+  --color-destructive: #DC2626;
+}
+
+@layer base {
+  html {
+    font-family: 'Nunito Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
