@@ -195,8 +195,8 @@ flowchart LR
 |---|---|---|
 | 8 container ứng dụng (`api-gateway` + 7 services) | `context: ./services/<service-name>`, `dockerfile: ../../docker/Dockerfile.template` (`eclipse-temurin:25-jdk` → `eclipse-temurin:25-jre`). Nếu M1 chưa code kịp nghiệp vụ `notification-service`, dựng project khung tối thiểu từ `examples/sample-service` để hệ thống khởi động đồng bộ. | `app` (non-root) |
 | `mysql` | `mysql:8.4` (`--character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+07:00`) | Mặc định |
-| `minio` | `minio/minio:RELEASE.2025-02-28T09-55-16Z` (`server /data --console-address ":9001"`) | Mặc định |
-| `minio-init` | `minio/mc:RELEASE.2025-02-21T16-00-46Z` (tạo bucket `${S3_BUCKET_MEDIA}`) | Mặc định |
+| `minio` | `pgsty/silo:RELEASE.2026-12-07T07-00-00Z` (`server /data --console-address ":9001"`) | Mặc định |
+| `minio-init` | `pgsty/silo:RELEASE.2026-12-07T07-00-00Z` (tạo bucket `${S3_BUCKET_MEDIA}`) | Mặc định |
 | `mock-external` *(CI)* | `wiremock/wiremock:3.9.2` | Mặc định |
 | `mailpit` *(CI)* | `axllent/mailpit:v1.22` | Mặc định |
 
@@ -272,7 +272,7 @@ Các service sở hữu DB dùng bộ biến chuẩn `SPRING_DATASOURCE_URL` (`j
 | Container | Lệnh `test` | `interval` | `timeout` | `start_period` | `retries` |
 |---|---|---|---|---|---|
 | `mysql` | `["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]` | `10s` | `5s` | `30s` | `6` |
-| `minio` | `["CMD", "mc", "ready", "local"]` | `10s` | `5s` | `10s` | `5` |
+| `minio` | `["CMD", "silo", "healthcheck", "ready"]` | `10s` | `5s` | `10s` | `5` |
 | 7 Backend Services | `["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]` | `15s` | `5s` | `45s` | `5` |
 | `api-gateway` | `["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]` | `15s` | `5s` | `30s` | `5` |
 | `mock-external` *(CI)* | `["CMD-SHELL", "curl -fsS http://localhost:8080/__admin/health || exit 1"]` | `5s` | `3s` | `5s` | `5` |

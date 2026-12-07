@@ -7,8 +7,8 @@ WORKDIR /app
 COPY .mvn ./.mvn
 COPY mvnw pom.xml ./
 
-# Allow Maven Wrapper to execute in Linux
-RUN chmod +x ./mvnw
+# Allow Maven Wrapper to execute in Linux even on Windows checkouts
+RUN sed -i 's/\r$//' ./mvnw && chmod +x ./mvnw
 
 # Download dependencies and cache this layer
 RUN ./mvnw -B dependency:go-offline
